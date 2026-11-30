@@ -13,8 +13,8 @@
     "@nestjs/platform-express": "^11.2.12",
     "@nestjs/serve-static": "^5.0.5",
     "class-transformer": "^0.5.1",
-    "class-validator": "^0.14.0",
-    "pdfkit": "^0.15.2",
+    "class-validator": "^0.15.1",
+    "pdfkit": "^0.21.0",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
     "stripe": "^17.4.0"
@@ -23,8 +23,8 @@
     "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^11.1.0",
     "@types/express": "^5.0.6",
-    "@types/node": "^20.0.0",
-    "@types/pdfkit": "^0.17.6",
+    "@types/node": "^20.19.43",
+    "@types/pdfkit": "^0.17.7",
     "ts-node": "^10.9.0",
     "typescript": "^5.4.0"
   }
