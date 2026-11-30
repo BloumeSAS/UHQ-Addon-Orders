@@ -1,3 +1,4 @@
+import { safeKey } from '../common/own';
 import {
   Controller, Get, Post, Body, Headers, Logger,
 } from '@nestjs/common';
@@ -57,7 +58,7 @@ export class BackupController {
     this.checkAuth(key);
 
     const products: Record<string, any> = {};
-    for (const p of Array.isArray(body?.products) ? body.products : []) if (p && typeof p.id === 'string') products[p.id] = p;
+    for (const p of Array.isArray(body?.products) ? body.products : []) if (p && typeof p.id === 'string') products[safeKey(p.id)] = p;
 
     this.store.restoreData({
       products,

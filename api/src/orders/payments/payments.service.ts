@@ -76,8 +76,10 @@ export class PaymentsService {
     const secretKeys: (keyof PaymentSettings)[] = [
       'stripeSecretKey', 'stripeWebhookSecret', 'nowpaymentsApiKey', 'nowpaymentsIpnSecret',
     ];
+    // Seules les clés CONNUES des réglages de paiement sont acceptées (jamais « __proto__ » ou une clé inventée).
+    const known = new Set(Object.keys(current));
     for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) continue;
+      if (value === undefined || !known.has(key) || key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
       if (secretKeys.includes(key as keyof PaymentSettings)) {
         const v = value as string;
         if (!v || v === SECRET_MASK) continue;

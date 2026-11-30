@@ -1,3 +1,4 @@
+import { own } from '../common/own';
 import {
   Injectable, Logger, BadRequestException, NotFoundException, ServiceUnavailableException, ForbiddenException, OnModuleInit,
 } from '@nestjs/common';
@@ -259,7 +260,7 @@ export class OrdersService implements OnModuleInit {
   }
 
   async updateProduct(id: string, dto: UpdateProductDto): Promise<ProductRecord> {
-    const product = this.store.products[id];
+    const product = own(this.store.products, id);
     if (!product) throw new NotFoundException('Produit introuvable');
 
     const delivery = dto.delivery !== undefined ? this.normalizeDelivery(dto.delivery) : undefined;
@@ -288,7 +289,7 @@ export class OrdersService implements OnModuleInit {
   }
 
   deleteProduct(id: string): void {
-    if (!this.store.products[id]) throw new NotFoundException('Produit introuvable');
+    if (!own(this.store.products, id)) throw new NotFoundException('Produit introuvable');
     this.store.deleteProduct(id);
   }
 
@@ -334,7 +335,7 @@ export class OrdersService implements OnModuleInit {
         order_id: o.id,
         created_at: o.created_at,
         items: o.items
-          .filter((l) => (l.snapshot?.delivery ?? this.store.products[l.product_id]?.delivery)?.mode === 'panel_account')
+          .filter((l) => (l.snapshot?.delivery ?? own(this.store.products, l.product_id)?.delivery)?.mode === 'panel_account')
           .map((l) => ({ name: l.name, quantity: l.quantity })),
       }))
       .filter((o) => o.items.length > 0);
@@ -390,7 +391,7 @@ export class OrdersService implements OnModuleInit {
     const fixed = new Map<string, number>();
     const perGb: { id: string; gb: number; qty: number }[] = [];
     for (const item of items) {
-      const product = this.store.products[item.product_id];
+      const product = own(this.store.products, item.product_id);
       if (product?.pricing === 'per_gb') perGb.push({ id: item.product_id, gb: Number(item.gb), qty: Math.floor(item.quantity) || 1 });
       else fixed.set(item.product_id, (fixed.get(item.product_id) ?? 0) + Math.floor(item.quantity));
     }
@@ -401,7 +402,7 @@ export class OrdersService implements OnModuleInit {
     let needsPanelDelivery = false;
     let needsApproval = false;
     const common = (productId: string, qty: number) => {
-      const product = this.store.products[productId];
+      const product = own(this.store.products, productId);
       if (!product || !product.active) throw new BadRequestException(`Produit indisponible : ${productId}`);
       if (qty < 1) throw new BadRequestException('Quantité invalide');
       const used = (stockUsed.get(productId) ?? 0) + qty;
@@ -461,7 +462,7 @@ export class OrdersService implements OnModuleInit {
    */
   private reserveStock(lines: OrderItem[]): void {
     for (const l of lines) {
-      const product = this.store.products[l.product_id];
+      const product = own(this.store.products, l.product_id);
       if (product && product.stock !== null) {
         product.stock = Math.max(0, product.stock - l.quantity);
         product.updated_at = new Date().toISOString();
@@ -472,7 +473,7 @@ export class OrdersService implements OnModuleInit {
 
   private releaseStock(lines: OrderItem[]): void {
     for (const l of lines) {
-      const product = this.store.products[l.product_id];
+      const product = own(this.store.products, l.product_id);
       if (product && product.stock !== null) {
         product.stock += l.quantity;
         product.updated_at = new Date().toISOString();
@@ -563,7 +564,7 @@ export class OrdersService implements OnModuleInit {
 
     // Le stock est (re)contrôlé ET réservé sans point d'attente entre les deux.
     for (const l of lines) {
-      const p = this.store.products[l.product_id];
+      const p = own(this.store.products, l.product_id);
       const sameProduct = lines.filter((x) => x.product_id === l.product_id).reduce((n, x) => n + x.quantity, 0);
       if (!p || !p.active || (p.stock !== null && p.stock < sameProduct)) {
         throw new BadRequestException(`Stock insuffisant : ${l.name}`);
@@ -819,7 +820,7 @@ export class OrdersService implements OnModuleInit {
 
   private orderNeedsApproval(order: OrderRecord): boolean {
     return order.items.some((l) => {
-      const d = l.snapshot?.delivery ?? this.store.products[l.product_id]?.delivery;
+      const d = l.snapshot?.delivery ?? own(this.store.products, l.product_id)?.delivery;
       return d?.mode === 'panel_account' && d.approval === 'manual';
     });
   }
@@ -950,7 +951,7 @@ export class OrdersService implements OnModuleInit {
 
     try {
       for (const l of order.items) {
-        const product = this.store.products[l.product_id];
+        const product = own(this.store.products, l.product_id);
         const delivery = l.snapshot?.delivery ?? product?.delivery;
         if (!delivery || delivery.mode !== 'panel_account') continue;
 
