@@ -148,6 +148,22 @@ Authentification : `Authorization: Bearer <jwt-panel>` (passé par le panel).
 - **Boutique cliente** : catalogue avec recherche/tri, indicateurs de stock, panier avec solde après commande et montant manquant, choix du moyen de paiement, confirmation avant paiement, accès livrés (mot de passe masqué, copie, téléchargement .txt), suivi des commandes avec frise, rafraîchissement automatique des paiements en attente, états vides.
 - **Gestion admin** : indicateurs (chiffre d'affaires, commandes à traiter, stock faible), produits (formulaire guidé avec validation, aperçu client, duplication, activation en un clic), commandes (recherche, filtres, pagination, détail, annulation/remboursement avec explication), état des moyens de paiement, export CSV.
 
+## 💛 Sponsors
+
+UHQ Panel OS, ses extensions et BloumeID sont gratuits et open source. Les sponsors financent les serveurs de test, l'hébergement et le temps de développement.
+
+<p align="center">
+<a href="https://github.com/sponsors/BloumeSAS"><img src="https://uhq-panel-os-docs.bloume.fr/sponsors.svg" alt="Sponsors" width="800" /></a>
+</p>
+
+<p align="center">
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-BloumeSAS-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/BloumeSAS)
+
+</p>
+
+La liste se met à jour automatiquement depuis [GitHub Sponsors](https://github.com/sponsors/BloumeSAS) — voir [tous les sponsors et paliers](https://uhq-panel-os-docs.bloume.fr/sponsors). Contact : sponsor@bloume.fr
+
 ## Licence
 
 MIT — © 2026 Bloume SAS
