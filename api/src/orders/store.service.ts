@@ -1,3 +1,4 @@
+import { own, safeKey } from '../common/own';
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -338,7 +339,7 @@ export class StoreService implements OnModuleInit {
   }
 
   billingProfile(userId: string): BillingProfile | undefined {
-    return this.data.billingProfiles[userId];
+    return own(this.data.billingProfiles, userId);
   }
 
   allBillingProfiles(): Record<string, BillingProfile> {
@@ -350,7 +351,7 @@ export class StoreService implements OnModuleInit {
   }
 
   setBillingProfile(userId: string, profile: BillingProfile): void {
-    this.data.billingProfiles[userId] = profile;
+    this.data.billingProfiles[safeKey(userId)] = profile;
     this.persist();
   }
 
@@ -387,12 +388,12 @@ export class StoreService implements OnModuleInit {
   // ─── Mutations ────────────────────────────────────────────────────────────────
 
   setProduct(record: ProductRecord): void {
-    this.data.products[record.id] = record;
+    this.data.products[safeKey(record.id)] = record;
     this.persist();
   }
 
   deleteProduct(id: string): void {
-    delete this.data.products[id];
+    delete this.data.products[safeKey(id)];
     this.persist();
   }
 
@@ -407,7 +408,7 @@ export class StoreService implements OnModuleInit {
 
   setOrder(order: OrderRecord): void {
     const idx = this.data.orders.findIndex((o) => o.id === order.id);
-    if (idx >= 0) this.data.orders[idx] = order;
+    if (idx >= 0) this.data.orders[safeKey(idx)] = order;
     this.persist();
   }
 
