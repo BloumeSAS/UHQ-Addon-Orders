@@ -47,7 +47,7 @@ export interface ProductRecord {
   /** 'per_gb' : `price` = prix d'UN Go et le client choisit la quantité de Go (bornes ci-dessous). Défaut : prix fixe. */
   pricing?: 'fixed' | 'per_gb';
   /** Vente au Go : minimum / maximum de Go (max 0 = pas de plafond) et pas de la sélection. */
-  per_gb?: { min_gb: number; max_gb: number; step_gb: number };
+  per_gb?: { min_gb: number; max_gb: number; step_gb: number; /** Paliers dégressifs : prix d'un Go à partir de `from_gb`. */ tiers?: { from_gb: number; price: number }[] };
   created_at: string;
   updated_at: string;
 }

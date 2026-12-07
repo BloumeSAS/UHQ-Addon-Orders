@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "nest build",
+    "test": "node --experimental-strip-types --no-warnings --test \"test/*.test.ts\"",
     "start": "node dist/main",
     "start:dev": "nest start --watch"
   },

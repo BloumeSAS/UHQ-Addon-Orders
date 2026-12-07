@@ -1,3 +1,4 @@
+import { normalizeTiers, pricePerGb } from './tiers';
 import { own } from '../common/own';
 import {
   Injectable, Logger, BadRequestException, NotFoundException, ServiceUnavailableException, ForbiddenException, OnModuleInit,
@@ -176,14 +177,16 @@ export class OrdersService implements OnModuleInit {
   }
 
   /** Vente au Go : bornes cohérentes et livraison « compte proxy » obligatoire (les Go sont la bande passante du compte). */
-  private normalizePerGb(pricing: string | undefined, input: { min_gb?: number; max_gb?: number; step_gb?: number }, delivery: DeliveryConfig): Pick<ProductRecord, 'pricing' | 'per_gb'> {
+  private normalizePerGb(pricing: string | undefined, input: { min_gb?: number; max_gb?: number; step_gb?: number; tiers?: unknown }, delivery: DeliveryConfig): Pick<ProductRecord, 'pricing' | 'per_gb'> {
     if (pricing !== 'per_gb') return { pricing: 'fixed', per_gb: undefined };
     if (delivery.mode !== 'panel_account') throw new BadRequestException('La vente au Go nécessite une livraison « compte proxy ».');
     const min = round2(Number(input.min_gb) > 0 ? Number(input.min_gb) : 1);
     const max = round2(Number(input.max_gb) > 0 ? Number(input.max_gb) : 0);
     const step = round2(Number(input.step_gb) > 0 ? Number(input.step_gb) : 1);
     if (max > 0 && max < min) throw new BadRequestException('Le maximum de Go doit dépasser le minimum.');
-    return { pricing: 'per_gb', per_gb: { min_gb: min, max_gb: max, step_gb: step } };
+    const tiers = normalizeTiers(input.tiers);
+    if (tiers === null) throw new BadRequestException('Paliers dégressifs invalides (from_gb et price > 0, sans doublon, 10 maximum).');
+    return { pricing: 'per_gb', per_gb: { min_gb: min, max_gb: max, step_gb: step, ...(tiers.length ? { tiers } : {}) } };
   }
 
   /** Le renouvellement exige une livraison automatique avec une durée de validité (sinon il n'y a rien à renouveler). */
@@ -276,9 +279,9 @@ export class OrdersService implements OnModuleInit {
     if (dto.active !== undefined) product.active = dto.active;
     if (delivery) product.delivery = delivery;
     if (dto.renewal_enabled !== undefined) product.renewal_enabled = !!dto.renewal_enabled;
-    if (dto.pricing !== undefined || dto.min_gb !== undefined || dto.max_gb !== undefined || dto.step_gb !== undefined || delivery) {
+    if (dto.pricing !== undefined || dto.min_gb !== undefined || dto.max_gb !== undefined || dto.step_gb !== undefined || dto.tiers !== undefined || delivery) {
       const mode = dto.pricing ?? product.pricing ?? 'fixed';
-      Object.assign(product, this.normalizePerGb(mode, { min_gb: dto.min_gb ?? product.per_gb?.min_gb, max_gb: dto.max_gb ?? product.per_gb?.max_gb, step_gb: dto.step_gb ?? product.per_gb?.step_gb }, delivery ?? product.delivery));
+      Object.assign(product, this.normalizePerGb(mode, { min_gb: dto.min_gb ?? product.per_gb?.min_gb, max_gb: dto.max_gb ?? product.per_gb?.max_gb, step_gb: dto.step_gb ?? product.per_gb?.step_gb, tiers: dto.tiers ?? product.per_gb?.tiers }, delivery ?? product.delivery));
     }
     // Une livraison sans durée de validité ne peut plus être renouvelée.
     if (product.renewal_enabled && !(product.delivery.mode === 'panel_account' && Number(product.delivery.account?.expires_days) > 0)) product.renewal_enabled = false;
@@ -440,7 +443,7 @@ export class OrdersService implements OnModuleInit {
       const delivery: DeliveryConfig = JSON.parse(JSON.stringify(product.delivery ?? { mode: 'none' }));
       if (delivery.mode === 'panel_account') delivery.account = { ...(delivery.account ?? {}), traffic_limit_bytes: Math.round(gb * BYTES_PER_GB) };
       lines.push({
-        product_id: product.id, name: `${product.name} — ${gb} Go`, unit_price: round2(product.price * gb), quantity: g.qty, gb,
+        product_id: product.id, name: `${product.name} — ${gb} Go`, unit_price: round2(pricePerGb(product.price, cfg.tiers, gb) * gb), quantity: g.qty, gb,
         snapshot: { delivery, renewal_enabled: !!product.renewal_enabled },
       });
     }

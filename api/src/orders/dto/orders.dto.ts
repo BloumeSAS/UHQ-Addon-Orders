@@ -100,6 +100,8 @@ export class CreateProductDto {
   /** 0 = pas de plafond. */
   @IsOptional() @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(1_000_000) max_gb?: number;
   @IsOptional() @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(100_000) step_gb?: number;
+  /** Tarifs dégressifs : [{ from_gb, price }] — prix d'un Go appliqué à toute la quantité dès `from_gb` (10 paliers max). */
+  @IsOptional() @IsArray() tiers?: { from_gb: number; price: number }[];
 }
 
 export class UpdateProductDto {
@@ -116,6 +118,8 @@ export class UpdateProductDto {
   @IsOptional() @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(100_000) min_gb?: number;
   @IsOptional() @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(1_000_000) max_gb?: number;
   @IsOptional() @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(100_000) step_gb?: number;
+  /** Tarifs dégressifs : [{ from_gb, price }] — prix d'un Go appliqué à toute la quantité dès `from_gb` (10 paliers max). */
+  @IsOptional() @IsArray() tiers?: { from_gb: number; price: number }[];
 }
 
 export class OrderItemDto {
