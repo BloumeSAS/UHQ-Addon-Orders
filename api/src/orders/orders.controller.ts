@@ -8,6 +8,7 @@ import { PanelAuthService } from './panel-auth.service';
 import { InvoiceService } from './invoice/invoice.service';
 import { StoreService } from './store.service';
 import { PromoClient } from './promo.client';
+import { ordersToCsv } from './csv';
 import {
   CreateProductDto, UpdateProductDto, PlaceOrderDto, OrderStatusDto, UpdatePaymentSettingsDto, RenewDto, BillingProfileDto, QuoteDto, TopupDto,
 } from './dto/orders.dto';
@@ -132,6 +133,16 @@ export class OrdersController {
     }
     const orders = this.orders.userOrders(user.id);
     return { orders, total: orders.length };
+  }
+
+  /** GET /api/orders/export.csv — export CSV des commandes (ADMIN) ; filtres `status` et `q` comme /api/orders. */
+  @Get('orders/export.csv')
+  async exportCsv(@Req() req: Request, @Res() res: Response, @Query('status') status?: string, @Query('q') q?: string) {
+    await this.auth.requireAdmin(req);
+    const { orders } = this.orders.queryOrders({ status, q: typeof q === 'string' ? q.slice(0, 100) : undefined });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="commandes.csv"');
+    res.send(ordersToCsv(orders));
   }
 
   /** GET /api/stats — indicateurs de la boutique (ADMIN). */
