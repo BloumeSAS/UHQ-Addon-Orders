@@ -164,8 +164,13 @@ interface Form {
   name: string; description: string; price: string; currency: string; unlimited: boolean; stock: string; active: boolean;
   mode: 'none' | 'panel_account';
   approval: 'auto' | 'manual'; renewal: boolean; expiresUnit: 'day' | 'month' | 'year';
-  pricing: 'fixed' | 'per_gb'; minGb: string; maxGb: string; stepGb: string;
+  pricing: 'fixed' | 'per_gb'; minGb: string; maxGb: string; stepGb: string; tiers: string;
   threads: string; trafficGb: string; bandwidth: string; expiresDays: string; country: string; ttl: string; allowedIps: string; tags: string; pool: string; custom: string;
+}
+
+/** « 10:4, 50:3 » → [{from_gb:10,price:4},{from_gb:50,price:3}] (le serveur valide). */
+function parseTiers(s: string): { from_gb: number; price: number }[] {
+  return s.split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => { const [a, b] = x.split(':'); return { from_gb: Number((a ?? '').replace(',', '.')), price: Number((b ?? '').replace(',', '.')) }; });
 }
 
 function toForm(p: Product | null): Form {
@@ -177,6 +182,7 @@ function toForm(p: Product | null): Form {
     approval: p?.delivery?.approval === 'manual' ? 'manual' : 'auto', renewal: !!p?.renewal_enabled, expiresUnit: a.expires_unit ?? 'day',
     pricing: p?.pricing === 'per_gb' ? 'per_gb' : 'fixed',
     minGb: p?.per_gb ? String(p.per_gb.min_gb) : '1', maxGb: p?.per_gb && p.per_gb.max_gb > 0 ? String(p.per_gb.max_gb) : '', stepGb: p?.per_gb ? String(p.per_gb.step_gb) : '1',
+    tiers: (p?.per_gb?.tiers ?? []).map((x) => `${x.from_gb}:${x.price}`).join(', '),
     threads: a.threads_limit != null ? String(a.threads_limit) : '',
     trafficGb: a.traffic_limit_bytes ? String(Math.round((a.traffic_limit_bytes / GB) * 100) / 100) : '',
     bandwidth: a.bandwidth_limit != null ? String(a.bandwidth_limit) : '',
@@ -234,7 +240,7 @@ function ProductModal({ product, pools, onClose, onSaved }: { product: Product |
       active: f.active,
       renewal_enabled: f.mode === 'panel_account' && f.renewal && Number(f.expiresDays) > 0,
       pricing: f.pricing,
-      ...(f.pricing === 'per_gb' ? { min_gb: Number(f.minGb.replace(',', '.')), max_gb: f.maxGb.trim() === '' ? 0 : Number(f.maxGb.replace(',', '.')), step_gb: Number(f.stepGb.replace(',', '.')) } : {}),
+      ...(f.pricing === 'per_gb' ? { min_gb: Number(f.minGb.replace(',', '.')), max_gb: f.maxGb.trim() === '' ? 0 : Number(f.maxGb.replace(',', '.')), step_gb: Number(f.stepGb.replace(',', '.')), tiers: parseTiers(f.tiers) } : {}),
       delivery: f.mode === 'panel_account'
         ? {
             mode: 'panel_account',
@@ -328,6 +334,7 @@ function ProductModal({ product, pools, onClose, onSaved }: { product: Product |
                 <Field label={t('maxGb')} error={show('maxGb')} hint={t('maxGbHint')}><input className={`input ${show('maxGb') ? 'invalid' : ''}`} inputMode="decimal" value={f.maxGb} onChange={(e) => set('maxGb', e.target.value)} placeholder="∞" /></Field>
                 <Field label={t('stepGb')} error={show('stepGb')} hint={t('stepGbHint')}><input className={`input ${show('stepGb') ? 'invalid' : ''}`} inputMode="decimal" value={f.stepGb} onChange={(e) => set('stepGb', e.target.value)} /></Field>
               </div>
+              <Field label={t('tiers')} hint={t('tiersHint')}><input className="input" value={f.tiers} placeholder="10:4, 50:3" onChange={(e) => set('tiers', e.target.value)} /></Field>
               <Notice tone="info">{t('perGbExample', { p: fmtMoney(Number(f.price.replace(',', '.')) || 0, f.currency || 'EUR', lang), min: f.minGb || 1 })}</Notice>
             </div>
           )}

@@ -20,7 +20,7 @@ export interface Product {
   specs?: ProductSpecs | null;
   /** 'per_gb' : `price` = prix d'un Go, le client choisit la quantité (min / max / pas). */
   pricing?: 'fixed' | 'per_gb';
-  per_gb?: { min_gb: number; max_gb: number; step_gb: number } | null;
+  per_gb?: { min_gb: number; max_gb: number; step_gb: number; tiers?: { from_gb: number; price: number }[] } | null;
 }
 
 export interface ProductSpecs {
