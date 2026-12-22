@@ -355,14 +355,17 @@ export class OrdersController {
   async stripeWebhook(@Req() req: Request, @Res() res: Response, @Headers('stripe-signature') sig?: string) {
     try {
       const event = this.payments.verifyStripeWebhook(req.body as Buffer, sig);
-      if (event.type === 'checkout.session.completed') {
-        const session = event.data.object as any;
-        const orderId = session.metadata?.order_id;
-        if (orderId) await this.orders.confirmExternalPayment(orderId);
-      } else if (event.type === 'checkout.session.expired') {
-        const session = event.data.object as any;
-        const orderId = session.metadata?.order_id;
-        if (orderId) await this.orders.failExternalPayment(orderId);
+      const session = event.data.object as any;
+      const orderId = session?.metadata?.order_id;
+      // « completed » ne veut pas dire « payé » : avec un moyen de paiement différé (prélèvement, virement…), la session
+      // se termine en `unpaid` et l'argent n'arrive (ou échoue) que plus tard, par les événements async_payment_*.
+      const paid =
+        event.type === 'checkout.session.async_payment_succeeded' ||
+        (event.type === 'checkout.session.completed' && session?.payment_status !== 'unpaid');
+      if (orderId && paid) {
+        await this.orders.confirmExternalPayment(orderId);
+      } else if (orderId && (event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed')) {
+        await this.orders.failExternalPayment(orderId);
       }
       res.json({ received: true });
     } catch (err: any) {
