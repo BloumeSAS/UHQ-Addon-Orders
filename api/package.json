@@ -1,6 +1,6 @@
 {
   "name": "uhq-addon-orders-api",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "private": true,
   "scripts": {
     "build": "nest build",
@@ -30,6 +30,6 @@
     "typescript": "^5.4.0"
   },
   "overrides": {
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.33"
   }
 }
